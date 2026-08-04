@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Early-Trend Screener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0C10;
+    --surface: #12151B;
+    --surface-hover: #171B22;
+    --border: #212630;
+    --text-primary: #E6E9EF;
+    --text-secondary: #7C8494;
+    --text-tertiary: #454C59;
+    --accent-early: #FFB020;
+    --accent-confirmed: #35D07F;
+    --accent-contraction: #4C7EFF;
+    --accent-late: #55606E;
+    --accent-no-signal: #333844;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    padding: 40px 24px 80px;
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin: 0;
+  }
+
+  .meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+  }
+
+  .meta .stale {
+    color: var(--accent-early);
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  thead th {
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s ease;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-hover); }
+
+  td {
+    padding: 14px 16px;
+    font-size: 13.5px;
+    vertical-align: middle;
+  }
+
+  .rank {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    width: 28px;
+  }
+
+  .item-name {
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .stage-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .stage-early_breakout { background: rgba(255,176,32,0.12); color: var(--accent-early); }
+  .stage-confirmed_breakout { background: rgba(53,208,127,0.12); color: var(--accent-confirmed); }
+  .stage-contraction { background: rgba(76,126,255,0.12); color: var(--accent-contraction); }
+  .stage-late { background: rgba(85,96,110,0.15); color: var(--accent-late); }
+  .stage-no_signal { background: rgba(51,56,68,0.4); color: var(--text-tertiary); }
+
+  .stage-early_breakout .dot { background: var(--accent-early); animation: pulse 1.6s ease-in-out infinite; }
+  .stage-confirmed_breakout .dot { background: var(--accent-confirmed); }
+  .stage-contraction .dot { background: var(--accent-contraction); }
+  .stage-late .dot { background: var(--accent-late); }
+  .stage-no_signal .dot { background: var(--text-tertiary); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,176,32,0.5); }
+      50% { opacity: 0.6; box-shadow: 0 0 0 3px rgba(255,176,32,0); }
+    }
+  }
+
+  .score {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .sources {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .sparkline-cell svg { display: block; }
+
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+  }
+
+  .empty-state code {
+    font-family: 'IBM Plex Mono', monospace;
+    background: rgba(255,255,255,0.05);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 12.5px;
+  }
+
+  footer {
+    margin-top: 24px;
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Early-Trend Screener</h1>
+        <p class="subtitle">Novelty &amp; gadget products — ranked by breakout stage, earliest first</p>
+      </div>
+      <div class="meta">
+        
+          last scored: 2026-08-04
+          
+        
+      </div>
+    </header>
+
+    
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background: var(--accent-early)"></span>early breakout</span>
+        <span class="legend-item"><span class="dot" style="background: var(--accent-confirmed)"></span>confirmed</span>
+        <span class="legend-item"><span class="dot" style="background: var(--accent-contraction)"></span>contraction</span>
+        <span class="legend-item"><span class="dot" style="background: var(--accent-late)"></span>late</span>
+        <span class="legend-item"><span class="dot" style="background: var(--text-tertiary)"></span>no signal</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Item</th>
+            <th>Stage</th>
+            <th>Score</th>
+            <th>Confirming</th>
+            <th>21-day trend</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td class="rank">1</td>
+            <td class="item-name">capybara plush</td>
+            <td>
+              <span class="stage-badge stage-early_breakout">
+                <span class="dot"></span>early breakout
+              </span>
+            </td>
+            <td class="score">43.50</td>
+            <td class="sources">2</td>
+            <td class="sparkline-cell">
+              
+              <svg width="110" height="32" viewBox="0 0 110 32">
+                <polyline points="3.0,29.0 13.4,28.4 23.8,29.0 34.2,27.8 44.6,28.4 55.0,29.0 65.4,27.8 75.8,28.4 86.2,4.2 96.6,5.5 107.0,3.0" fill="none"
+                  stroke="var(--accent-early)"
+                  stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              
+            </td>
+          </tr>
+          
+          <tr>
+            <td class="rank">2</td>
+            <td class="item-name">digital pet toy</td>
+            <td>
+              <span class="stage-badge stage-early_breakout">
+                <span class="dot"></span>early breakout
+              </span>
+            </td>
+            <td class="score">49.60</td>
+            <td class="sources">1</td>
+            <td class="sparkline-cell">
+              
+              <svg width="110" height="32" viewBox="0 0 110 32">
+                <polyline points="3.0,29.0 17.9,28.3 32.7,29.0 47.6,29.0 62.4,28.3 77.3,29.0 92.1,4.4 107.0,3.0" fill="none"
+                  stroke="var(--accent-early)"
+                  stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              
+            </td>
+          </tr>
+          
+          <tr>
+            <td class="rank">3</td>
+            <td class="item-name">mini claw machine</td>
+            <td>
+              <span class="stage-badge stage-confirmed_breakout">
+                <span class="dot"></span>confirmed breakout
+              </span>
+            </td>
+            <td class="score">12.30</td>
+            <td class="sources">2</td>
+            <td class="sparkline-cell">
+              
+              <svg width="110" height="32" viewBox="0 0 110 32">
+                <polyline points="3.0,29.0 16.0,28.3 29.0,29.0 42.0,28.3 55.0,3.0 68.0,4.4 81.0,6.5 94.0,7.9 107.0,8.6" fill="none"
+                  stroke="var(--accent-confirmed)"
+                  stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              
+            </td>
+          </tr>
+          
+          <tr>
+            <td class="rank">4</td>
+            <td class="item-name">fidget slug toy</td>
+            <td>
+              <span class="stage-badge stage-contraction">
+                <span class="dot"></span>contraction
+              </span>
+            </td>
+            <td class="score">0.00</td>
+            <td class="sources">0</td>
+            <td class="sparkline-cell">
+              
+              <svg width="110" height="32" viewBox="0 0 110 32">
+                <polyline points="3.0,16.0 16.0,3.0 29.0,16.0 42.0,29.0 55.0,16.0 68.0,3.0 81.0,16.0 94.0,29.0 107.0,16.0" fill="none"
+                  stroke="var(--accent-contraction)"
+                  stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              
+            </td>
+          </tr>
+          
+          <tr>
+            <td class="rank">5</td>
+            <td class="item-name">led magnetic building tiles</td>
+            <td>
+              <span class="stage-badge stage-late">
+                <span class="dot"></span>late
+              </span>
+            </td>
+            <td class="score">0.00</td>
+            <td class="sources">0</td>
+            <td class="sparkline-cell">
+              
+              <svg width="110" height="32" viewBox="0 0 110 32">
+                <polyline points="3.0,29.0 17.9,3.0 32.7,3.7 47.6,4.5 62.4,5.2 77.3,6.0 92.1,6.7 107.0,6.7" fill="none"
+                  stroke="var(--text-tertiary)"
+                  stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              
+            </td>
+          </tr>
+          
+          <tr>
+            <td class="rank">6</td>
+            <td class="item-name">mini projector kids</td>
+            <td>
+              <span class="stage-badge stage-no_signal">
+                <span class="dot"></span>no signal
+              </span>
+            </td>
+            <td class="score">0.00</td>
+            <td class="sources">0</td>
+            <td class="sparkline-cell">
+              
+              <svg width="110" height="32" viewBox="0 0 110 32">
+                <polyline points="3.0,26.6 20.3,8.9 37.7,29.0 55.0,3.0 72.3,24.3 89.7,12.5 107.0,27.8" fill="none"
+                  stroke="var(--text-tertiary)"
+                  stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              
+            </td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+
+    <footer>refreshes on page load · single-user, no auth · v1</footer>
+  </div>
+</body>
+</html>
